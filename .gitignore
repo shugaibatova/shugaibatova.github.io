@@ -1,7 +1,0 @@
-@"
-node_modules/
-__pycache__/
-*.pyc
-.env
-db.sqlite3
-"@ | Out-File -Encoding utf8 .gitignore
