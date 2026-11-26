@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartFit MVP v1.2</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#667085;--line:#e3e6ea;--accent:#1f9d6b;--accent-t:#fff;--err:#c62828;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1d2126;--text:#eceff2;--muted:#9aa4af;--line:#2d333a;--accent:#34c38f;--accent-t:#0b1a13;--err:#ff7b72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1d2126;--text:#eceff2;--muted:#9aa4af;--line:#2d333a;--accent:#34c38f;--accent-t:#0b1a13;--err:#ff7b72;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:18px;margin:0 0 10px}
+nav{display:flex;gap:6px;margin-bottom:14px}
+nav button{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;font:inherit;cursor:pointer}
+nav button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.btn{padding:10px 16px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-t);font:inherit;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.err{color:var(--err);font-size:14px;margin-top:4px;min-height:1em}.ok{color:var(--accent);font-size:14px}
+.ex{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.ex:first-of-type{border-top:0}.ex small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px}.stat b{display:block;font-size:22px}.stat span{font-size:12px;color:var(--muted)}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:6px 0 2px}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.muted{color:var(--muted);font-size:14px}ul{padding-left:18px;margin:6px 0}
+nav button{padding:10px 4px;font-size:15px}svg text{fill:var(--muted);font-size:10px}
+</style>
+</head>
+<body>
+<main>
+<h1>💪 SmartFit <span class="muted">MVP v1.2</span></h1>
+<nav id="tabs">
+  <button data-t="profile" class="on">Profile</button>
+  <button data-t="workout">Workout</button>
+  <button data-t="dash">Dashboard</button>
+  <button data-t="week">Progress</button>
+</nav>
+
+<section id="profile" class="card">
+  <h2>Fitness profile</h2>
+  <label for="age">Age (10–100)</label><input id="age" type="number" inputmode="numeric">
+  <label for="weight">Weight, kg (30–300)</label><input id="weight" type="number" inputmode="decimal">
+  <label for="height">Height, cm (100–250)</label><input id="height" type="number" inputmode="numeric">
+  <label for="level">Activity level</label>
+  <select id="level"><option value="low">Low (mostly sedentary)</option><option value="mid">Moderate (1–3 workouts/week)</option><option value="high">High (4+ workouts/week)</option></select>
+  <label for="goal">Target goal</label>
+  <select id="goal"><option value="loss">Weight loss</option><option value="muscle">Muscle gain</option><option value="stamina">Stamina</option></select>
+  <div class="err" id="perr"></div>
+  <div class="row"><button class="btn" id="save">Save profile</button><span class="ok" id="pok"></span></div>
+</section>
+
+<section id="workout" class="card" hidden>
+  <h2>Today’s workout</h2>
+  <div id="plan" class="muted">Create your profile first.</div>
+  <div class="row"><button class="btn" id="regen">Regenerate</button><button class="btn alt" id="done">Mark as completed</button></div>
+  <div class="ok" id="wok"></div>
+</section>
+
+<section id="dash" class="card" hidden>
+  <h2>Today’s activity</h2>
+  <div class="grid">
+    <div class="stat"><b id="sSteps">0</b><span>steps</span></div>
+    <div class="stat"><b id="sMin">0</b><span>active min</span></div>
+    <div class="stat"><b id="sSess">0</b><span>sessions</span></div>
+  </div>
+  <p class="muted" style="margin-bottom:0">Steps goal: 10,000</p><div class="bar"><i id="bSteps"></i></div>
+  <p class="muted" style="margin-bottom:0">Active minutes goal: 30</p><div class="bar"><i id="bMin"></i></div>
+  <label for="addSteps">Add steps</label>
+  <div class="row" style="margin-top:0"><input id="addSteps" type="number" inputmode="numeric" placeholder="e.g. 2500" style="flex:1"><button class="btn" id="addBtn">Add</button></div>
+  <div class="err" id="derr"></div>
+  <h2 style="margin-top:14px">Exercise log</h2>
+  <ul id="log" class="muted"></ul>
+</section>
+<section id="week" class="card" hidden>
+  <h2>Last 7 days</h2>
+  <div class="grid" id="wStats" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px"></div>
+  <svg id="wChart" viewBox="0 0 320 140" width="100%" role="img" aria-label="Steps for the last 7 days"></svg>
+  <p class="muted" id="wGoal"></p>
+  <ul id="wList" class="muted"></ul>
+</section>
+</main>
+
+<script>
+const KEY = 'smartfit:v1';
+const EX = [
+  {n:'Bodyweight squats',g:['loss','muscle','stamina'],r:12},
+  {n:'Push-ups (or knee push-ups)',g:['muscle','loss'],r:10},
+  {n:'Walking lunges',g:['loss','muscle'],r:10},
+  {n:'Glute bridges',g:['muscle','stamina','loss'],r:15},
+  {n:'Plank',g:['muscle','stamina'],s:30},
+  {n:'Jumping jacks',g:['loss','stamina'],s:40},
+  {n:'High knees',g:['loss','stamina'],s:30},
+  {n:'Mountain climbers',g:['loss','stamina'],s:30},
+  {n:'Dumbbell rows',g:['muscle'],r:10},
+  {n:'Step-ups',g:['stamina','loss'],r:12},
+  {n:'Shoulder taps',g:['muscle','stamina'],s:30},
+  {n:'Dead bug',g:['muscle','stamina','loss'],r:10}
+];
+const SETS = {low:2, mid:3, high:4}, REST = {low:90, mid:60, high:45};
+let S = {profile:null, plan:null, days:{}, history:[]};
+const $ = id => document.getElementById(id);
+const fmt = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const today = () => fmt(new Date());
+
+function load(){ try{ const v = localStorage.getItem(KEY); if(v) S = Object.assign(S, JSON.parse(v)); }catch(e){} }
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function day(){ return S.days[today()] || (S.days[today()] = {steps:0, minutes:0, sessions:0}); }
+
+function show(t){
+  ['profile','workout','dash','week'].forEach(id => $(id).hidden = id !== t);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if(t === 'workout') renderPlan();
+  if(t === 'dash') renderDash();
+  if(t === 'week') renderWeek();
+}
+
+function saveProfile(){
+  const age = +$('age').value, w = +$('weight').value, h = +$('height').value;
+  let e = '';
+  if(!$('age').value || !$('weight').value || !$('height').value) e = 'Please fill in age, weight and height.';
+  else if(!Number.isInteger(age) || !Number.isInteger(h)) e = 'Age and height must be whole numbers.';
+  else if(age < 10 || age > 100) e = 'Age must be between 10 and 100.';
+  else if(w < 30 || w > 300) e = 'Weight must be between 30 and 300 kg.';
+  else if(h < 100 || h > 250) e = 'Height must be between 100 and 250 cm.';
+  $('perr').textContent = e; $('pok').textContent = '';
+  if(e) return;
+  S.profile = {age, weight:w, height:h, level:$('level').value, goal:$('goal').value};
+  S.plan = null; persist();
+  $('pok').textContent = 'Saved ✓';
+}
+
+function fillProfile(){
+  const p = S.profile; if(!p) return;
+  $('age').value = p.age; $('weight').value = p.weight; $('height').value = p.height;
+  $('level').value = p.level; $('goal').value = p.goal;
+}
+
+function generate(){
+  const p = S.profile; if(!p) return;
+  const prev = S.plan ? S.plan.items.map(i => i.n) : [];
+  let pool = EX.filter(x => x.g.includes(p.goal));
+  let fresh = pool.filter(x => !prev.includes(x.n));
+  if(fresh.length < 3) fresh = pool;
+  const pick = fresh.slice().sort(() => Math.random() - .5);
+  const count = 3 + Math.floor(Math.random() * 3);
+  const items = pick.slice(0, Math.min(count, pick.length)).map(x => ({
+    n:x.n, sets:SETS[p.level], rest:REST[p.level],
+    amount: x.r ? x.r + ' reps' : (x.s + (p.level === 'high' ? 15 : 0)) + ' sec'
+  }));
+  S.plan = {items, date:today()}; persist();
+}
+
+function renderPlan(){
+  const box = $('plan'); $('wok').textContent = '';
+  if(!S.profile){ box.textContent = 'Create your profile first.'; return; }
+  if(!S.plan || S.plan.date !== today()) generate();
+  box.className = '';
+  box.innerHTML = S.plan.items.map(i =>
+    `<div class="ex"><div><b>${i.n}</b><br><small>${i.sets} sets × ${i.amount}</small></div><small>Rest ${i.rest} s</small></div>`).join('');
+  $('done').disabled = !!S.plan.done;
+}
+
+function complete(){
+  if(!S.profile || !S.plan) return;
+  if(S.plan.done){ $('wok').textContent = 'Already logged. Tap Regenerate for a new workout.'; return; }
+  S.plan.done = true;
+  const mins = S.plan.items.length * 6, d = day();
+  d.sessions++; d.minutes += mins;
+  S.history.unshift({date:today(), count:S.plan.items.length, mins});
+  S.history = S.history.slice(0, 20); persist();
+  $('wok').textContent = 'Workout saved to your log ✓';
+  $('done').disabled = true;
+}
+
+function renderDash(){
+  const d = day();
+  $('sSteps').textContent = d.steps.toLocaleString('en-US');
+  $('sMin').textContent = d.minutes; $('sSess').textContent = d.sessions;
+  $('bSteps').style.width = Math.min(100, d.steps / 100) + '%';
+  $('bMin').style.width = Math.min(100, d.minutes / 30 * 100) + '%';
+  $('log').innerHTML = S.history.length
+    ? S.history.slice(0, 5).map(h => `<li>${h.date}: ${h.count} exercises, ${h.mins} min</li>`).join('')
+    : '<li>No completed workouts yet.</li>';
+}
+
+function renderWeek(){
+  const days = [];
+  for(let i = 6; i >= 0; i--){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const k = fmt(d), v = S.days[k] || {steps:0, minutes:0, sessions:0};
+    days.push({k, label:d.toLocaleDateString('en-US', {weekday:'short'}), steps:v.steps, minutes:v.minutes, sessions:v.sessions});
+  }
+  const sum = f => days.reduce((a, x) => a + x[f], 0);
+  const total = sum('steps'), goalDays = days.filter(x => x.steps >= 10000).length;
+  $('wStats').innerHTML = [[total.toLocaleString('en-US'), 'total steps'], [Math.round(total / 7).toLocaleString('en-US'), 'avg steps / day'], [sum('minutes'), 'active min'], [sum('sessions'), 'sessions']]
+    .map(([a, b]) => `<div class="stat"><b>${a}</b><span>${b}</span></div>`).join('');
+  const scale = Math.max(10000, ...days.map(x => x.steps)), bw = 30, gap = 14;
+  let svg = '';
+  days.forEach((x, i) => {
+    const h = Math.round(x.steps / scale * 100), xx = 8 + i * (bw + gap);
+    svg += `<rect class="wbar" data-steps="${x.steps}" x="${xx}" y="${115 - h}" width="${bw}" height="${h}" rx="3" fill="var(--accent)" opacity="${x.steps >= 10000 ? 1 : .55}"/>`;
+    svg += `<text x="${xx + bw / 2}" y="132" text-anchor="middle">${x.label}</text>`;
+  });
+  const gy = 115 - Math.round(10000 / scale * 100);
+  svg += `<line x1="0" x2="320" y1="${gy}" y2="${gy}" stroke="var(--muted)" stroke-dasharray="4 3"/><text x="318" y="${gy - 3}" text-anchor="end">10k goal</text>`;
+  $('wChart').innerHTML = svg;
+  $('wGoal').textContent = total === 0 ? 'No activity recorded in the last 7 days.' : `Daily goal reached on ${goalDays} of 7 days.`;
+  $('wList').innerHTML = days.slice().reverse().map(x => `<li>${x.k}: ${x.steps.toLocaleString('en-US')} steps, ${x.minutes} min, ${x.sessions} ${x.sessions === 1 ? 'session' : 'sessions'}</li>`).join('');
+}
+
+function addSteps(){
+  const v = +$('addSteps').value;
+  if(!$('addSteps').value || v <= 0 || v > 100000){ $('derr').textContent = 'Enter steps between 1 and 100,000.'; return; }
+  $('derr').textContent = ''; day().steps += Math.round(v); persist();
+  $('addSteps').value = ''; renderDash();
+}
+
+load(); fillProfile();
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+$('save').onclick = saveProfile;
+$('regen').onclick = () => { if(!S.profile){ renderPlan(); return; } generate(); renderPlan(); };
+$('done').onclick = complete;
+$('addBtn').onclick = addSteps;
+</script>
+</body>
+</html>
