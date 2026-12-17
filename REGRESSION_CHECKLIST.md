@@ -1,7 +1,7 @@
 # Regression Checklist (run once per PR)
 
 - [ ] Profile form validates age (10–100), weight (30–300), height (100–250)
-- [ ] Save profile shows "Saved ✓"
+- [ ] Save profile shows "Saved"
 - [ ] Workout plan generates for each goal (loss / muscle / stamina)
 - [ ] Mark as completed logs session and minutes
 - [ ] Add steps updates dashboard (steps, progress bar)
