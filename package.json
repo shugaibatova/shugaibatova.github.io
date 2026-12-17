@@ -1,0 +1,10 @@
+{
+  "name": "smartfit-mvp",
+  "version": "1.2.0",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0"
+  }
+}
