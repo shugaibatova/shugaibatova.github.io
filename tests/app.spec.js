@@ -2,31 +2,39 @@ const { test, expect } = require('@playwright/test');
 const path = require('path');
 const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
 
-test('profile is saved and a plan is shown', async ({ page }) => {
+test('profile is saved and a workout plan is generated', async ({ page }) => {
   await page.goto(url);
-  await page.fill('#name', 'Test');
+  await page.fill('#age', '25');
+  await page.fill('#weight', '70');
+  await page.fill('#height', '175');
+  await page.selectOption('#level', 'mid');
   await page.selectOption('#goal', 'muscle');
   await page.click('#save');
-  await expect(page.locator('#planText')).toContainText('Push-ups');
+  await expect(page.locator('#pok')).toHaveText('Saved ✓');
+  await page.click('button[data-t="workout"]');
+  await expect(page.locator('#plan')).toContainText('sets');
 });
 
 test('profile persists after reload', async ({ page }) => {
   await page.goto(url);
-  await page.fill('#name', 'Persist');
+  await page.fill('#age', '30');
+  await page.fill('#weight', '80');
+  await page.fill('#height', '180');
   await page.click('#save');
   await page.reload();
-  await expect(page.locator('#name')).toHaveValue('Persist');
+  await expect(page.locator('#age')).toHaveValue('30');
 });
 
-test('steps are added to the chart', async ({ page }) => {
+test('steps are added and dashboard updates', async ({ page }) => {
   await page.goto(url);
-  await page.fill('#steps', '8000');
-  await page.click('#add');
-  await expect(page.locator('#chart')).toContainText('8000');
+  await page.click('button[data-t="dash"]');
+  await page.fill('#addSteps', '8000');
+  await page.click('#addBtn');
+  await expect(page.locator('#sSteps')).toHaveText('8,000');
 });
 
-test('chart shows 7 bars and demo mode fills data', async ({ page }) => {
+test('progress tab shows 7-day chart', async ({ page }) => {
   await page.goto(url);
-  await page.check('#demo');
-  await expect(page.locator('#chart rect.bar')).toHaveCount(7);
+  await page.click('button[data-t="week"]');
+  await expect(page.locator('#wChart rect.wbar')).toHaveCount(7);
 });
